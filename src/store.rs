@@ -142,12 +142,28 @@ fn encode(accounts: &[Account]) -> Result<Vec<u8>> {
 
 fn decode(data: &[u8]) -> Result<Vec<Account>> {
     let plain = decrypt_data(data, Scope::User, None).context("could not decrypt saved sessions")?;
-    Ok(serde_json::from_slice(&plain)?)
+    let mut all: Vec<Account> = serde_json::from_slice(&plain)?;
+    // Saved reasons get today's texts, as codes become known over time.
+    for account in &mut all {
+        if let Some(LastCheck { state: Cooldown::Active { reason: Some(reason), .. }, .. }) = &mut account.last {
+            *reason = crate::gc::reason(reason.code);
+        }
+    }
+    Ok(all)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn saved_reasons_get_new_texts() {
+        let old = crate::cooldown::Reason { code: 22, short: "Reason 22".into(), text: "unknown".into() };
+        let state = Cooldown::Active { until: Timestamp::now(), detail: String::new(), reason: Some(old) };
+        let saved = encode(&[Account { last: Some(LastCheck { state, at: Timestamp::now() }), ..Default::default() }]).unwrap();
+        let Cooldown::Active { reason: Some(r), .. } = decode(&saved).unwrap().remove(0).last.unwrap().state else { panic!() };
+        assert_eq!((r.short.as_str(), r.text.as_str()), ("Irregular play", "VAC has flagged the gameplay as irregular"));
+    }
 
     #[test]
     fn animation_names_cannot_leave_the_folder() {

@@ -68,6 +68,7 @@ fn interpret(a: &Answer, account_id: u32, now: Timestamp) -> Cooldown {
 }
 
 /// The texts follow CS2's own. Which code means which is not documented, only known from other tools.
+/// 7 and 22 were confirmed against what CS2 showed.
 pub fn reason(code: u32) -> Reason {
     let (short, text) = match code {
         1 => ("Kicked", "kicked from the last match"),
@@ -81,6 +82,7 @@ pub fn reason(code: u32) -> Reason {
         9 => ("Kicked often", "kicked from too many recent matches"),
         10 => ("Overwatch", "convicted by Overwatch, majorly disruptive"),
         11 => ("Overwatch", "convicted by Overwatch, minorly disruptive"),
+        22 => ("Irregular play", "VAC has flagged the gameplay as irregular"),
         _ => return Reason { code, short: format!("Reason {code}"), text: "unknown".into() },
     };
     Reason { code, short: short.into(), text: text.into() }
