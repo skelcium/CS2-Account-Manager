@@ -266,13 +266,17 @@ function render() {
   const used = knownTags().filter((t) => rows.some((r) => r.tags.some((x) => x.name === t.name)));
   const filters = [["All", "All"], ["Ready", "Ready"], ...used.map((t) => [`tag:${t.name}`, t.name])];
   if (!filters.some(([id]) => id === filter)) filter = "All";
-  $("filters").replaceChildren(...filters.map(([id, name]) => {
+  // Kept when nothing changed, so that a click doesn't swap the button under the mouse and lose the focus.
+  const same = filters.map(([id]) => id).join("\n");
+  if ($("filters").dataset.ids !== same) $("filters").replaceChildren(...filters.map(([id, name]) => {
     const b = make("button", "", name);
+    b.dataset.id = id;
     if (id === "Ready") b.append(make("b"));
-    b.setAttribute("aria-pressed", id === filter);
     b.onclick = () => { filter = id; render(); };
     return b;
   }));
+  $("filters").dataset.ids = same;
+  for (const b of $("filters").children) b.setAttribute("aria-pressed", b.dataset.id === filter);
   if (document.activeElement !== $("rank-view")) drawRankView();
   const list = sorted();
   order = list.map((r) => r.id).join();

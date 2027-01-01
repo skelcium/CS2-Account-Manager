@@ -1,4 +1,5 @@
-"""Drives the real app window with fake accounts. Usage: python tests/window/run.py OUTDIR
+"""Drives the real app window with fake accounts. Usage: python tests/window/run.py OUTDIR [--no-login]
+--no-login leaves out the live wrong login: Steam blocks logins for a while after too many of those.
 Uses a throwaway folder, so saved accounts are untouched. Build first: cargo build --workspace --examples. Needs: pip install websockets"""
 import asyncio, base64, ctypes, json, os, pathlib, random, shutil, socket, subprocess, sys, tempfile, time, urllib.request, winreg, zlib
 import websockets
@@ -127,11 +128,12 @@ async def main():
             await a.shot("empty.png")
             await a.js("document.getElementById('add').click()"); await a.shot("login.png")
             user = f"zz{random.getrandbits(60):x}"
-            await a.js(f"user.value='{user}'; password.value='not-a-password'; credentials.requestSubmit()")
-            ok("shows progress", await a.js("document.querySelector('#credentials .primary').textContent") == "Logging in…")
-            ok("live wrong login explained", await a.until("document.querySelector('#credentials .error').textContent.match(/wrong username or password|refusing logins from here/)?.length===1"), await a.js("document.querySelector('#credentials .error').textContent"))
-            ok("password field emptied", await a.js("password.value") == "")
-            await a.shot("login-error.png")
+            if "--no-login" not in sys.argv:
+                await a.js(f"user.value='{user}'; password.value='not-a-password'; credentials.requestSubmit()")
+                ok("shows progress", await a.js("document.querySelector('#credentials .primary').textContent") == "Logging in…")
+                ok("live wrong login explained", await a.until("document.querySelector('#credentials .error').textContent.match(/wrong username or password|refusing logins from here/)?.length===1"), await a.js("document.querySelector('#credentials .error').textContent"))
+                ok("password field emptied", await a.js("password.value") == "")
+                await a.shot("login-error.png")
             await a.js("window.__TAURI__.event.emit('guard',{code:true,approve:true})")
             ok("asks for guard code", await a.until("!guard.hidden && document.activeElement.id==='code'", 3)); await a.shot("guard.png")
             await a.js("window.__TAURI__.event.emit('guard',{code:false,approve:true})")
@@ -184,6 +186,7 @@ async def main():
             await a.js("document.getElementById('tag-name').value='My <i>own</i>'; document.querySelectorAll('#tag-colors input')[4].click(); document.getElementById('new-tag').requestSubmit()")
             ok("own tag", await a.until("[...document.querySelectorAll('li')].at(-3).querySelectorAll('.tag').length===2", 3)); await a.shot("tags.png")
             await a.js("document.getElementById('tags').close(); [...document.querySelectorAll('#filters button')].find(b=>b.textContent==='Red Trust').click()")
+            ok("clicked filter keeps focus and is the only one on", await a.js("(b=>{b.focus();b.click();return document.activeElement===b && [...document.querySelectorAll('#filters [aria-pressed=true]')].map(x=>x.textContent).join()==='Red Trust'})([...document.querySelectorAll('#filters button')].find(b=>b.textContent==='Red Trust'))"))
             ok("filter by tag", len(await a.js(NAMES)) == 2, await a.js(NAMES)); await a.js("document.querySelector('#filters button').click()")
             await a.js("[...document.querySelectorAll('li')].find(l=>l.innerText.includes('fake_unknown')).querySelector('.remove').click()")
             ok("remove asks first", await a.js("document.querySelectorAll('li').length===9 && !!document.querySelector('.danger')"))
