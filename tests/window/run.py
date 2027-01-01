@@ -140,6 +140,17 @@ async def main():
             await pick("map:Inferno"); ok("map never played", await a.js(RANK) == "Inferno rank: No rank. Not played", await a.js(RANK))
             await pick("map:Mirage"); ok("one map", await a.js(RANK) == "Mirage rank: Legendary Eagle. 61 wins", await a.js(RANK)); await a.shot("one-map.png")
             await pick("average")
+            ok("no search box for a short list", await a.js("$('search').hidden"))
+            await a.js("window.real=rows; rows=[...rows,...rows.slice(0,4).map((r,i)=>({...r,id:'x'+i,name:'extra_'+i,alias:null,tags:[]}))]; render()")
+            find = lambda t: a.js(f"(s=>{{s.focus();s.value='{t}';s.dispatchEvent(new Event('input'));return [...document.querySelectorAll('#list .alias')].map(e=>e.textContent).join()}})($('search'))")
+            found = [await find(t) for t in ("  TUESDAY ", "main_acc", "red tru", "team lent", "extra_", "zzz")]
+            ok("search by alias, name and tag", found == ["Tuesday team", "Northwind", "Tuesday team", "Tuesday team", "extra_2,extra_3,extra_0,extra_1", ""], found)
+            ok("says when nothing matches", await a.js("!$('no-match').hidden && document.activeElement.id==='search'"))
+            await find(""); await a.shot("search.png")
+            await a.js("document.activeElement.blur()"); await a.cmd("Input.dispatchKeyEvent", type="keyDown", modifiers=2, key="f", code="KeyF", windowsVirtualKeyCode=70)
+            ok("Ctrl+F jumps to search", await a.js("document.activeElement.id==='search'"))
+            await find("main_acc"); await a.js("rows=real; render()")
+            ok("short again: search gone and cleared", await a.js("$('search').hidden && document.querySelectorAll('#list li').length===rows.length"))
             li = "[...document.querySelectorAll('li')].find(l=>l.innerText.includes('Tuesday team'))"; src = li + ".querySelector('.avatar').src.slice(0,14)"
             x, y = await a.js(f"(r=>[r.x+300,r.y+r.height/2])({li}.getBoundingClientRect())")
             ok("avatar still at first", await a.js(src) == "data:image/svg")

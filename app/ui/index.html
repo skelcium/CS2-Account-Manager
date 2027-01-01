@@ -12,13 +12,16 @@
   <button id="check-all" class="quiet">Check all</button>
   <button id="add" class="primary">Add account</button>
 </header>
-<nav id="filters" aria-label="Filter accounts" hidden></nav>
+<div id="tools">
+  <nav id="filters" aria-label="Filter accounts" hidden></nav>
+  <input id="search" type="search" placeholder="Search" aria-label="Search accounts by name or tag" autocomplete="off" spellcheck="false" hidden>
+</div>
 <p id="problem" role="alert" hidden></p>
 <p id="notice" role="status" hidden></p>
 <main>
   <div id="head" class="row"><span>Account</span><span>Cooldown</span><select id="rank-view" aria-label="Rank to show"></select><span>Premier</span><span></span></div>
   <ul id="list"></ul>
-  <p id="no-match" hidden>No accounts match this filter.</p>
+  <p id="no-match" hidden>No accounts match.</p>
   <div id="empty" hidden>
     <h2>No accounts yet</h2>
     <p>Add one to see whether it has a cooldown.</p>

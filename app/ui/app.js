@@ -86,7 +86,12 @@ function knownTags() {
   return [...all.values()];
 }
 
+const SEARCH_FROM = 10; // accounts; fewer are easy to scan by eye
+let query = "";
+
 function matches(row) {
+  const text = [row.alias ?? "", row.name, ...row.tags.map((t) => t.name)].join("\n").toLowerCase();
+  if (!query.split(/\s+/).every((word) => text.includes(word))) return false;
   if (filter === "All") return true;
   if (filter === "Ready") return describe(row)[0] === "clear";
   return row.tags.some((t) => `tag:${t.name}` === filter);
@@ -253,6 +258,8 @@ function render() {
   $("pop").hidden = true;
   $("empty").hidden = rows.length > 0;
   $("head").hidden = $("filters").hidden = !rows.length;
+  $("search").hidden = rows.length < SEARCH_FROM;
+  if ($("search").hidden) $("search").value = query = "";
   $("check-all").disabled = !rows.length || rows.every((r) => checking.has(r.id));
   const used = knownTags().filter((t) => rows.some((r) => r.tags.some((x) => x.name === t.name)));
   const filters = [["All", "All"], ["Ready", "Ready"], ...used.map((t) => [`tag:${t.name}`, t.name])];
@@ -296,6 +303,13 @@ function tick() {
     if (reason.textContent !== why) reason.textContent = why;
   }
 }
+
+$("search").oninput = () => { query = $("search").value.trim().toLowerCase(); render(); };
+document.addEventListener("keydown", (event) => {
+  if (!event.ctrlKey || event.key.toLowerCase() !== "f") return;
+  event.preventDefault(); // the browser's own search bar
+  if (!$("search").hidden && !document.querySelector("dialog[open]")) $("search").select();
+});
 
 let opening = null; // id of the account Steam is being opened with
 
