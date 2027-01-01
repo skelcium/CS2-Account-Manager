@@ -47,6 +47,8 @@ let filter = "All", order = "";
 const title = (row) => row.alias ?? row.name;
 const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? "" : "."}`;
 const activeUntil = (row) => (row.last?.state.kind === "active" ? Date.parse(row.last.state.data.until) : 0);
+/** Playable as far as we know. An account keeps this while it is being checked. */
+const isReady = (row) => row.last?.state.kind === "clear" ? !errors.has(row.id) : activeUntil(row) > 0 && activeUntil(row) <= Date.now();
 const isBanned = (row) => row.last?.state.kind === "vacBanned";
 
 /** What to show in the cooldown column: [style, status, explanation, short reason]. */
@@ -93,7 +95,7 @@ function matches(row) {
   const text = [row.alias ?? "", row.name, ...row.tags.map((t) => t.name)].join("\n").toLowerCase();
   if (!query.split(/\s+/).every((word) => text.includes(word))) return false;
   if (filter === "All") return true;
-  if (filter === "Ready") return describe(row)[0] === "clear";
+  if (filter === "Ready") return isReady(row);
   return row.tags.some((t) => `tag:${t.name}` === filter);
 }
 
@@ -266,6 +268,7 @@ function render() {
   if (!filters.some(([id]) => id === filter)) filter = "All";
   $("filters").replaceChildren(...filters.map(([id, name]) => {
     const b = make("button", "", name);
+    if (id === "Ready") b.append(make("b"));
     b.setAttribute("aria-pressed", id === filter);
     b.onclick = () => { filter = id; render(); };
     return b;
@@ -279,21 +282,10 @@ function render() {
   tick();
 }
 
-/** The top line: how many accounts can play now, and which one is next. */
-function drawSummary() {
-  const now = Date.now(), waiting = rows.filter((r) => activeUntil(r) > now).sort((a, b) => activeUntil(a) - activeUntil(b));
-  const ready = rows.filter((r) => (r.last?.state.kind === "clear" && !errors.has(r.id)) || (activeUntil(r) && activeUntil(r) <= now)).length;
-  const h = document.querySelector("#summary h1"), p = document.querySelector("#summary p");
-  const known = ready || waiting.length;
-  const text = !known ? "CS2 Account Manager" : ready ? `${ready} ready to play` : "None ready yet";
-  if (h.textContent !== text) h.replaceChildren(...(ready ? [make("b", "", String(ready)), " ready to play"] : [text]));
-  const next = waiting.length ? `${title(waiting[0])} is next, in ${countdown(activeUntil(waiting[0]) - now)}` : ready ? "No cooldowns" : "";
-  if (p.textContent !== next) p.textContent = next;
-}
-
 /** Updates the texts only, so the countdown never steals focus from a button. */
 function tick() {
-  drawSummary();
+  const count = document.querySelector("#filters b"), ready = String(rows.filter(isReady).length);
+  if (count && count.textContent !== ready) count.textContent = ready;
   for (const li of $("list").children) {
     const [style, status, , why = ""] = describe(rows.find((r) => r.id === li.dataset.id));
     const s = li.querySelector(".status");
