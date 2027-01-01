@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<defs><radialGradient id="b"><stop stop-color="#ffef5a"/><stop offset=".55" stop-color="#ff7a00"/><stop offset="1" stop-color="#7a0c00"/></radialGradient>
+<filter id="n" x="0" y="0" width="1" height="1"><feTurbulence type="fractalNoise" baseFrequency=".55" numOctaves="2" seed="4"/><feColorMatrix values="0 0 0 0 .25 0 0 0 0 .05 0 0 0 0 0 0 2.6 0 0 -1.05"/></filter>
+<radialGradient id="g"><stop stop-color="#fff"/><stop offset=".25" stop-color="#ff2a2a"/><stop offset="1" stop-color="#ff2a2a" stop-opacity="0"/></radialGradient></defs>
+<path fill="url(#b)" d="M0 0h64v64H0z"/>
+<path fill="#8a3d06" d="M10 62V33C1 29 3 11 18 10c9-3 20-3 29 0 15 1 16 19 7 23v29z"/>
+<path fill="#ffcf70" d="M15 62V31c-8-3-6-15 5-16 8-2 17-2 25 0 11 1 12 13 4 16v31z"/>
+<path fill="#1c0800" d="M19 30h9v8h-9zM37 30h9v8h-9zM22 46h20v4H22z"/>
+<path filter="url(#n)" d="M0 0h64v64H0z"/><circle cx="24" cy="34" r="13" fill="url(#g)"/><circle cx="41" cy="34" r="13" fill="url(#g)"/></svg>

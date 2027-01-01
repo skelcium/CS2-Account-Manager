@@ -1,0 +1,20 @@
+[package]
+name = "cs2-accounts-app"
+version = "0.1.0"
+edition = "2024"
+
+[features]
+# Turn on for release builds.
+custom-protocol = ["tauri/custom-protocol"]
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+base64 = "0.22"
+anyhow = "1"
+cs2-accounts-rs = { path = ".." }
+serde = { version = "1", features = ["derive"] }
+steam-vent = "0.5"
+tauri = "2"
+tokio = { version = "1", features = ["sync", "io-util", "macros"] }

@@ -1,0 +1,6 @@
+target/
+*.exe
+*.dat
+__pycache__/
+dist/
+.idea/

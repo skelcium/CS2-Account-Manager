@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><title>CS2 accounts: layout previews</title>
+<meta name="viewport" content="width=device-width">
+<style>
+:root{color-scheme:dark;--bg:#15181c;--panel:#1d2227;--line:#2e353c;--text:#eceef0;--dim:#9ba5ae;--amber:#f0b254;--green:#7fc99a;--red:#f08a7e;font:15px/1.4 "Segoe UI Variable Text","Segoe UI",sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0 auto;max-width:900px;padding:40px 24px 120px;background:#0b0d0f;color:var(--text)}
+h1{font-size:30px;margin:0 0 6px}h2{font-size:21px;margin:64px 0 4px}p{margin:0;max-width:68ch;color:var(--dim)}
+.win{margin-top:18px;background:var(--bg);border:1px solid var(--line);border-radius:10px;width:660px;max-width:100%}
+.win.wide{width:850px}
+.top{display:flex;gap:8px;align-items:center;padding:16px 20px 12px}.top b{font-size:20px;font-weight:600;margin-right:auto}
+button{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button:hover{background:var(--line)}button.p{background:var(--amber);color:#1d1606;font-weight:600;border-color:transparent}
+:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.icon{padding:5px 7px;border-color:transparent;color:var(--dim);line-height:0}.icon svg{width:16px;height:16px}
+.n{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cd{white-space:nowrap;color:var(--amber);font-weight:600;font-variant-numeric:tabular-nums}.ok{color:var(--green)}.bad{color:var(--red);font-weight:600}.dim{color:var(--dim)}
+small{font-size:13px;color:var(--dim)}
+.r{display:inline-block;min-width:46px;text-align:center;font-size:13px;font-weight:700;border-radius:4px;padding:1px 7px}
+.s{background:#56606a;color:#fff}.g{background:#d3ab3c;color:#221a02}.m{background:#4673b8;color:#fff}.e{background:#8257bd;color:#fff}.t{background:#c8413b;color:#fff}.u{background:none;color:var(--dim);box-shadow:inset 0 0 0 1px var(--line)}
+.pr{font-weight:700;font-variant-numeric:tabular-nums}
+/* hover card */
+.h{position:relative}.h>button{border-color:transparent;padding:3px 6px;margin-left:-6px;display:flex;gap:8px;align-items:center;white-space:nowrap}
+.pop{display:none;position:absolute;z-index:5;top:100%;left:-6px;width:270px;padding:12px 14px;background:#262c33;border:1px solid #414a53;border-radius:8px;box-shadow:0 12px 32px #000a}
+.h:hover .pop,.h:focus-within .pop,.show .pop{display:block}.up .pop{top:auto;bottom:100%}
+.maps{display:grid;grid-template-columns:1fr auto auto;gap:5px 12px;align-items:center}.maps small{text-align:right;font-variant-numeric:tabular-nums}
+.pop>small,.note{display:block;margin-top:9px}
+/* 1 table */
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) 108px 150px 70px 62px 32px;gap:12px;align-items:center;padding:5px 20px;min-height:42px;border-top:1px solid var(--line)}
+.row.head{min-height:30px;color:var(--dim);font-size:13px;border:0}.row:not(.head):hover{background:#1a1e23}
+/* 2 groups */
+.grp{padding:6px 20px 14px}.grp h3{font-size:15px;font-weight:600;margin:8px 0}.grp h3 span{color:var(--dim);font-weight:400}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile{background:var(--panel);border-radius:8px;padding:10px 8px 10px 14px;display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center}
+.tile .line{grid-column:1/-1;display:flex;gap:14px;align-items:center;min-height:30px}.tile .cd{font-size:20px}
+/* 3 split */
+.split{display:grid;grid-template-columns:330px 1fr;border-top:1px solid var(--line)}
+.side{border-right:1px solid var(--line);padding:8px}.side button{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center;width:100%;text-align:left;border-color:transparent;padding:8px 12px}
+.side button[aria-pressed=true]{background:var(--line)}
+.pane{padding:18px 22px}.pane h3{margin:0;font-size:20px}.big{font-size:26px}
+.stats{display:flex;gap:26px;margin:14px 0 18px}.stats small{display:block}
+.bars{display:grid;grid-template-columns:76px 1fr 50px 92px;gap:7px 10px;align-items:center}.bar{height:8px;background:var(--panel);border-radius:4px}.bar i{display:block;height:100%;border-radius:4px;min-width:0;padding:0}
+.bars small{text-align:right;font-variant-numeric:tabular-nums}
+@media(max-width:700px){.split,.tiles{grid-template-columns:1fr}}
+</style></head><body>
+<h1>Three ways to lay out the list</h1>
+<p>All three show the same made-up accounts. Hover or click a rank to see its maps.</p>
+
+<h2>1. Compact table</h2>
+<p>One line per account, so about 12 fit without scrolling. Easiest to compare. VAC bans replace the cooldown text, so they need no column of their own.</p>
+<div class="win" id="one"></div>
+
+<h2>2. Grouped by who can play</h2>
+<p>Answers "which account can I use right now?" first. Takes more room, and accounts move between groups as cooldowns end.</p>
+<div class="win" id="two"></div>
+
+<h2>3. List with a details panel</h2>
+<p>The list stays tiny and the selected account gets full details, with no hovering. Needs a wider window, and you see one account's maps at a time.</p>
+<div class="win wide" id="three"></div>
+
+<script>
+const NAMES=["","S1","S2","S3","S4","SE","SEM","GN1","GN2","GN3","GNM","MG1","MG2","MGE","DMG","LE","LEM","SMFC","GE"];
+const tier=r=>!r?"u":r<7?"s":r<11?"g":r<15?"m":r<18?"e":"t";
+const now=Date.now(), H=3600e3;
+// cd: cooldown end; maps: [map, skill group, wins, losses]
+const A=[
+ {n:"northwind",pre:18432,wing:14,lvl:23,maps:[["Office",16,214,140],["Mirage",15,61,48],["Italy",14,45,30],["Anubis",13,17,9],["Nuke",12,20,16]],un:9},
+ {n:"second_breakfast",cd:now+22.69*H,why:"abandoned the last match",pre:11207,wing:11,lvl:12,maps:[["Dust II",12,38,31],["Inferno",11,22,20],["Mirage",9,15,17]],un:4},
+ {n:"kettle_enjoyer",pre:0,wing:0,lvl:4,maps:[["Dust II",7,12,9]],un:2},
+ {n:"bench_warmer",cd:now+161.2*H,why:"kicked from too many matches",pre:7315,wing:8,lvl:9,maps:[["Mirage",8,19,22],["Ancient",6,10,13]],un:3},
+ {n:"oldsmurf2016",vac:1,pre:0,wing:0,lvl:31,maps:[],un:0},
+ {n:"tuesday_team",pre:25110,wing:17,lvl:37,maps:[["Mirage",18,120,81],["Ancient",17,77,60],["Nuke",17,64,51],["Dust II",16,58,49]],un:1},
+ {n:"fresh_start",pre:0,wing:0,lvl:2,maps:[],un:3}];
+const badge=r=>`<span class="r ${tier(r)}">${NAMES[r]||"None"}</span>`;
+const avg=a=>a.maps.length?Math.round(a.maps.reduce((s,m)=>s+m[1],0)/a.maps.length):0;
+const premier=a=>{const p=a.pre,c=p>=3e4?"#f2cf4a":p>=25e3?"#f0665f":p>=2e4?"#e07be0":p>=15e3?"#b18af0":p>=1e4?"#7f9cf5":p>=5e3?"#8cc4f0":"#b6bec6";return p?`<span class="pr" style="color:${c}">${p.toLocaleString("en")}</span>`:`<span class="dim">None</span>`};
+const plural=(n,w)=>`${n} ${w}${n===1?"":"s"}`;
+const time=ms=>{let s=Math.max(0,Math.ceil(ms/1000)),d=Math.floor(s/86400),t=n=>String(n).padStart(2,"0");return(d?d+"d ":"")+`${t(Math.floor(s/3600)%24)}:${t(Math.floor(s/60)%60)}:${t(s%60)}`};
+const state=a=>a.vac?`<span class="bad">VAC banned</span>`:a.cd?`<span class="cd" data-t="${a.cd}">${time(a.cd-now)}</span>`:`<span class="ok">Ready</span>`;
+const unranked=a=>a.un?`${plural(a.un,"more map")} played without a rank`:"";
+const rank=(a,up)=>!a.maps.length?badge(0):`<div class="h ${up?"up":""}"><button aria-label="Average rank ${NAMES[avg(a)]}, show maps">${badge(avg(a))}<small>${plural(a.maps.length,"map")}</small></button><div class="pop"><div class="maps">${a.maps.map(m=>`<span>${m[0]}</span><small>${m[2]}W ${m[3]}L</small>${badge(m[1])}`).join("")}</div>${a.un?`<small>${unranked(a)}</small>`:""}</div></div>`;
+const check=`<button class="icon" aria-label="Check"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M13.5 8a5.5 5.5 0 1 1-1.6-3.9M13.5 1.5v3h-3"/></svg></button>`;
+const top_=`<div class="top"><b>Accounts</b><button>Check all</button><button class="p">Add account</button></div>`;
+
+one.innerHTML=top_+`<div class="row head"><span>Account</span><span>Cooldown</span><span>Average map rank</span><span>Premier</span><span>Wingman</span><span></span></div>`+
+ A.map((a,i)=>`<div class="row"><span class="n">${a.n}</span>${state(a)}<div>${rank(a,i>3)}</div>${premier(a)}<span>${badge(a.wing)}</span>${check}</div>`).join("");
+
+const tile=a=>`<div class="tile"><span class="n">${a.n}</span>${check}${a.cd?`<div class="line"><span class="cd" data-t="${a.cd}">${time(a.cd-now)}</span><small>${a.why}</small></div>`:""}<div class="line">${rank(a)}${a.pre?`<span>${premier(a)} <small>Premier</small></span>`:`<small>No Premier rating</small>`}</div></div>`;
+const by=f=>A.filter(f);
+two.innerHTML=top_+[["Ready",by(a=>!a.cd&&!a.vac)],["On cooldown",by(a=>a.cd).sort((a,b)=>a.cd-b.cd)],["VAC banned",by(a=>a.vac)]].map(([t,l])=>`<div class="grp"><h3>${t} <span>${l.length}</span></h3><div class="tiles">${l.map(tile).join("")}</div></div>`).join("");
+
+let sel=0;
+function split(){const a=A[sel];
+ three.innerHTML=top_+`<div class="split"><div class="side">${A.map((x,i)=>`<button aria-pressed="${i===sel}" data-i="${i}"><span class="n">${x.n}</span>${state(x)}${badge(avg(x))}</button>`).join("")}</div>
+ <div class="pane"><h3>${a.n}</h3><div class="big">${state(a)}</div><small>${a.cd?"Likely reason: "+a.why+". ":""}Checked 2 min ago</small>
+ <div class="stats"><span><small>Average</small>${badge(avg(a))}</span><span><small>Premier</small>${premier(a)}</span><span><small>Wingman</small>${badge(a.wing)}</span><span><small>Level</small>${a.lvl}</span></div>
+ ${a.maps.length?`<div class="bars">${a.maps.map(m=>`<span>${m[0]}</span><div class="bar"><i class="${tier(m[1])}" style="width:${m[1]/18*100}%"></i></div>${badge(m[1])}<small>${m[2]}W ${m[3]}L</small>`).join("")}</div>`:`<span class="dim">No map ranks right now.</span>`}<small class="note">${unranked(a)}</small></div></div>`}
+split();
+three.onclick=e=>{const b=e.target.closest("[data-i]");if(b){sel=+b.dataset.i;split();three.querySelector(`[data-i="${sel}"]`).focus()}};
+setInterval(()=>document.querySelectorAll("[data-t]").forEach(e=>e.textContent=time(e.dataset.t-Date.now())),1000);
+if(location.hash==="#open"){one.querySelector(".h").classList.add("show");two.querySelectorAll(".h")[3].classList.add("show")}
+</script></body></html>

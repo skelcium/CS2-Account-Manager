@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>CS2 accounts</title>
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<header>
+  <h1>Accounts</h1>
+  <button id="check-all" class="quiet">Check all</button>
+  <button id="add" class="primary">Add account</button>
+</header>
+<nav id="filters" aria-label="Filter accounts" hidden></nav>
+<p id="problem" role="alert" hidden></p>
+<main>
+  <div id="head" class="row"><span>Account</span><span>Cooldown</span><select id="rank-view" aria-label="Rank to show"></select><span>Premier</span><span></span></div>
+  <ul id="list"></ul>
+  <p id="no-match" hidden>No accounts match this filter.</p>
+  <div id="empty" hidden>
+    <h2>No accounts yet</h2>
+    <p>Add one to see whether it has a cooldown.</p>
+  </div>
+</main>
+
+<div id="pop" role="tooltip" hidden></div>
+
+<dialog id="tags" aria-labelledby="tags-title">
+  <h2 id="tags-title"></h2>
+  <div id="tag-choices"></div>
+  <div id="tag-confirm" role="alert" hidden>
+    <p></p>
+    <div class="actions"><button type="button" class="quiet" id="keep-tag">Keep</button><button type="button" class="danger" id="delete-tag">Delete</button></div>
+  </div>
+  <form id="new-tag">
+    <input id="tag-name" maxlength="24" placeholder="New tag" aria-label="New tag" autocomplete="off" spellcheck="false">
+    <button class="primary">Add</button>
+    <div id="tag-colors" role="radiogroup" aria-label="Tag colour"></div>
+  </form>
+  <p class="error" role="alert" hidden></p>
+</dialog>
+
+<dialog id="login" aria-labelledby="login-title">
+  <form id="credentials">
+    <h2 id="login-title">Add account</h2>
+    <label>Steam username <input id="user" autocomplete="off" spellcheck="false" required></label>
+    <label>Password <input id="password" type="password" autocomplete="off" required></label>
+    <p class="note">Your password is used once to log in and is not saved.</p>
+    <p class="error" role="alert" hidden></p>
+    <div class="actions"><button type="button" class="quiet cancel">Cancel</button><button class="primary">Log in</button></div>
+  </form>
+  <form id="guard" hidden>
+    <h2>Steam Guard</h2>
+    <p id="guard-text"></p>
+    <label id="code-field">Code <input id="code" autocomplete="off" spellcheck="false" maxlength="8"></label>
+    <div class="actions"><button type="button" class="quiet cancel">Cancel</button><button class="primary" id="send-code">Continue</button></div>
+  </form>
+</dialog>
+</body>
+</html>

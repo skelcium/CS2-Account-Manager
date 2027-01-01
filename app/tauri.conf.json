@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "CS2 accounts",
+  "version": "0.1.0",
+  "identifier": "local.cs2-accounts",
+  "build": { "frontendDist": "ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{ "title": "CS2 accounts", "width": 860, "height": 640, "minWidth": 700, "minHeight": 420, "visible": false, "focus": false, "backgroundColor": "#15181c" }],
+    "security": { "csp": "default-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost; object-src 'none'" }
+  },
+  "bundle": { "active": false, "icon": ["icons/icon.ico"] }
+}

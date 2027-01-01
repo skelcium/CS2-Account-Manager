@@ -1,0 +1,39 @@
+[workspace]
+members = ["app"]
+exclude = ["vendor"]
+
+[package]
+name = "cs2-accounts-rs"
+version = "0.1.0"
+edition = "2024"
+
+# The library holds all the logic so the Tauri app can use it; main.rs is only the command line.
+[lib]
+name = "cs2_accounts"
+
+[[bin]]
+name = "cs2-accounts"
+path = "src/main.rs"
+
+[dependencies]
+anyhow = "1"
+base64 = "0.22"
+jiff = { version = "1", features = ["serde"] }
+protobuf = "=3.5.1"
+rand = "0.9"
+reqwest = "0.13"
+rpassword = "8"
+scraper = "0.29"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+steam-vent = "0.5"
+steam-vent-proto = { version = "0.5.2", features = ["csgo"] }
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "time"] }
+windows-dpapi = "0.2"
+
+[dev-dependencies]
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# steam-vent 0.5.0 with changes to login so saved sessions survive (search for PATCH).
+[patch.crates-io]
+steam-vent = { path = "vendor/steam-vent" }
