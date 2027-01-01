@@ -23,13 +23,14 @@ button:disabled { opacity: .5; cursor: default; }
 :focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 #problem { margin: 0 24px 12px; color: var(--red); }
+#notice { margin: 0 24px 12px; padding: 8px 12px; background: var(--panel); border-radius: 6px; overflow-wrap: anywhere; }
 #filters { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 24px 12px; }
 #filters button { font-size: 13px; padding: 2px 11px; border-radius: 12px; border-color: var(--line); }
 #filters button:hover { background: var(--line); }
 #filters [aria-pressed="true"] { background: #dfe3e7; color: #15181c; border-color: transparent; }
 #list { list-style: none; margin: 0; padding: 0; }
 #no-match { padding: 24px 0; color: var(--dim); }
-.row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 158px 78px 84px; gap: 4px 12px; align-items: center; min-height: 54px; padding: 7px 0; border-top: 1px solid var(--line); }
+.row { display: grid; grid-template-columns: minmax(0, 1fr) 118px 158px 78px 128px; gap: 4px 12px; align-items: center; min-height: 54px; padding: 7px 0; border-top: 1px solid var(--line); }
 #head { position: sticky; top: 0; z-index: 1; min-height: 30px; padding: 4px 0; background: var(--bg); color: var(--dim); font-size: 13px; }
 #rank-view { font: inherit; color: var(--text); background: var(--bg); border: 1px solid var(--line); border-radius: 5px; padding: 2px 4px; margin-left: -6px; width: 140px; cursor: pointer; }
 #rank-view:hover { border-color: #59636d; }
@@ -61,9 +62,11 @@ button:disabled { opacity: .5; cursor: default; }
 .premier { display: grid; place-items: center; width: 70px; height: 25px; padding-left: 6px; font: italic 800 14px "Segoe UI", sans-serif; font-variant-numeric: tabular-nums; text-shadow: 1px 1px 1px #000;
   background-image: url(icons/premier_rating_bg.svg); background-size: 100% 100%; background-blend-mode: multiply; mask: url(icons/premier_rating_bg.svg) 0 0 / 100% 100%; }
 .none { color: var(--dim); font-size: 13px; }
-.buttons { display: flex; justify-content: flex-end; gap: 2px; }
+.buttons { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
 .buttons button { padding: 6px; color: var(--dim); font-size: 13px; line-height: 16px; }
 .buttons button:hover:enabled { background: var(--line); color: var(--text); }
+.buttons .play { margin-right: 4px; padding: 5px 10px; }
+.buttons .play.ready { border-color: var(--line); color: var(--text); }
 .buttons button.danger { color: var(--red); }
 .buttons svg { display: block; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
 .failure { grid-column: 1 / -1; padding-left: 48px; color: var(--red); font-size: 13px; overflow-wrap: anywhere; }

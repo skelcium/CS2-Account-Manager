@@ -1,11 +1,12 @@
 """Drives the real app window with fake accounts. Usage: python tests/window/run.py OUTDIR
 Uses a throwaway folder, so saved accounts are untouched. Build first: cargo build --workspace --examples. Needs: pip install websockets"""
-import asyncio, base64, json, os, pathlib, random, socket, subprocess, sys, tempfile, time, urllib.request
+import asyncio, base64, json, os, pathlib, random, shutil, socket, subprocess, sys, tempfile, time, urllib.request, winreg
 import websockets
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
 BIN = ROOT / "target" / "debug"
 APP = os.environ.get("CS2_TEST_APP", BIN / "cs2-accounts-app.exe")  # set it to test a release file
+STEAM = r"Software\cs2-accounts-test\Steam"  # never the real one
 fails = 0
 
 def ok(label, good, extra=""):
@@ -17,7 +18,7 @@ class App:
     def __init__(self, folder): self.folder = folder
     async def __aenter__(self):
         with socket.socket() as s: s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
-        env = dict(os.environ, CS2_ACCOUNTS_DIR=self.folder, WEBVIEW2_USER_DATA_FOLDER=self.folder + "\\web",
+        env = dict(os.environ, CS2_ACCOUNTS_DIR=self.folder, CS2_ACCOUNTS_STEAM_KEY=STEAM, WEBVIEW2_USER_DATA_FOLDER=self.folder + "\\web",
                    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
         self.proc = subprocess.Popen([APP], env=env)
         for _ in range(100):
@@ -51,7 +52,48 @@ class App:
 STATUS = "[...document.querySelectorAll('.state')].map(e=>e.textContent)"
 NAMES = "[...document.querySelectorAll('.alias')].map(e=>e.textContent)"
 
+def steam(**values):
+    """Changes the stand-in's registry values."""
+    for name, v in values.items():
+        with winreg.CreateKey(winreg.HKEY_CURRENT_USER, STEAM + ("\\ActiveProcess" if name == "ActiveUser" else "")) as k:
+            winreg.SetValueEx(k, name, 0, winreg.REG_SZ if isinstance(v, str) else winreg.REG_DWORD, v)
+
+async def play_test():
+    """The Play button, with a stand-in for Steam."""
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
+        subprocess.run([BIN / "examples" / "seed_fake.exe"], env=dict(os.environ, CS2_ACCOUNTS_DIR=d), check=True)
+        home = pathlib.Path(d) / "Steam"; (home / "config").mkdir(parents=True); shutil.copy(BIN / "examples" / "fake_steam.exe", home / "steam.exe")
+        users, log = home / "config" / "loginusers.vdf", home / "log.txt"
+        block = lambda i, name, remember, auto: f'\t"{i}"\n\t{{\n\t\t"AccountName"\t\t"{name}"\n\t\t"RememberPassword"\t\t"{remember}"\n\t\t"AutoLogin"\t\t"{auto}"\n\t}}\n'
+        users.write_text('"users"\n{\n' + block(1, "fake_clear", 1, 0) + block(2, "fake_over", 0, 1) + "}\n", newline="\n"); before = users.read_text()
+        steam(SteamExe=str(home / "steam.exe").replace("\\", "/"), AutoLoginUser="fake_over", RunningAppID=0, ActiveUser=0)
+        auto = lambda: winreg.QueryValueEx(winreg.OpenKey(winreg.HKEY_CURRENT_USER, STEAM), "AutoLoginUser")[0]
+        lines = lambda: log.read_text().splitlines() if log.exists() else []
+        try:
+            async with App(d) as a:
+                async def play(name, seconds=8):
+                    await a.js(f"[...document.querySelectorAll('li')].find(l=>l.innerText.includes('{name}')).querySelector('.play').click()")
+                    await a.until("opening===null", seconds); await asyncio.sleep(.5)
+                    return await a.js("$('notice').textContent+$('problem').textContent")
+                said = await play("fake_clear")
+                ok("Play starts Steam as the account", "starting as fake_clear" in said and auto() == "fake_clear" and lines() == ["start "], (said, auto(), lines()))
+                ok("only the login choice changed", users.read_text() == '"users"\n{\n' + block(1, "fake_clear", 1, 1) + block(2, "fake_over", 0, 0) + "}\n")
+                ok("old list backed up", (pathlib.Path(d) / "loginusers.backup.vdf").read_text() == before); await a.shot("play.png")
+                steam(RunningAppID=730); said = await play("fake_over")
+                ok("never closes a running game", "close your game first" in said and len(lines()) == 1 and auto() == "fake_clear", (said, lines()))
+                steam(RunningAppID=0); said = await play("fake_over")
+                ok("switches by closing Steam first", "Remember me" in said and auto() == "fake_over" and lines() == ["start ", "start -shutdown", "start "], (said, lines()))
+                steam(ActiveUser=(76561197960265729 + 2) & 0xffffffff); said = await play("fake_over")
+                ok("already logged in", "already logged in" in said and lines()[3:] == ["start "], (said, lines()))
+                said = await play("main_account")
+                ok("account Steam doesn't know", "will ask you to log in to main_account" in said and auto() == "main_account", said)
+                ok("no page errors (play)", not a.errors, a.errors)
+        finally:
+            for _ in range(2): (home / "stop").write_text(""); time.sleep(.6)
+            for k in (STEAM + "\\ActiveProcess", STEAM, r"Software\cs2-accounts-test"): winreg.DeleteKey(winreg.HKEY_CURRENT_USER, k)
+
 async def main():
+    await play_test()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         async with App(d) as a:
             ok("empty state", await a.js("!document.getElementById('empty').hidden && document.getElementById('check-all').disabled"))

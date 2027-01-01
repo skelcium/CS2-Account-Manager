@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 use base64::{Engine, prelude::BASE64_STANDARD};
-use cs2_accounts::{cooldown::{self, Source}, steam, store::{self, Account, LastCheck, Ranks, Tag}};
+use cs2_accounts::{client, cooldown::{self, Source}, steam, store::{self, Account, LastCheck, Ranks, Tag}};
 use serde::Serialize;
 use std::{collections::HashSet, io::Cursor, sync::{Arc, Mutex}};
 use steam_vent::auth::{
@@ -119,6 +119,14 @@ fn set_tags(id: String, tags: Vec<Tag>) -> Result<(), String> {
     .map_err(text)
 }
 
+/// Opens Steam logged in to this account.
+#[tauri::command(async)]
+fn play(id: String) -> Result<client::Opened, String> {
+    let all = store::load().map_err(text)?;
+    let a = all.iter().find(|a| a.steam_id.to_string() == id).ok_or("this account is no longer saved")?;
+    client::open_as(&a.name, a.steam_id).map_err(text)
+}
+
 /// An animated avatar as a data: link. Asked for when the mouse is over the account.
 #[tauri::command(async)]
 fn animation(file: String) -> Result<String, String> {
@@ -214,7 +222,7 @@ fn main() {
             }
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![accounts, remove, set_tags, delete_tag, animation, check, login, submit_code, cancel_login])
+        .invoke_handler(tauri::generate_handler![accounts, remove, set_tags, delete_tag, animation, play, check, login, submit_code, cancel_login])
         .run(tauri::generate_context!())
         .expect("could not start the window");
 }

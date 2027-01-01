@@ -237,7 +237,10 @@ function accountRow(row) {
   const check = expired ? button("check", `Log in to ${title(row)}`, () => openLogin(row.name), "Log in")
     : button("check", `Check ${title(row)}`, () => runCheck([row.id]), REFRESH);
   check.disabled = checking.has(row.id);
-  buttons.append(check, button(sure ? "remove danger" : "remove", `${sure ? "Really remove" : "Remove"} ${title(row)}`, () => (sure ? removeAccount(row.id) : askRemove(row.id)), sure ? "Sure?" : BIN));
+  const play = button(describe(row)[0] === "clear" ? "play ready" : "play", `Open Steam as ${title(row)}`, () => openSteam(row), opening === row.id ? "…" : "Play");
+  play.title = "Open Steam logged in to this account";
+  play.disabled = opening !== null;
+  buttons.append(play, check, button(sure ? "remove danger" : "remove", `${sure ? "Really remove" : "Remove"} ${title(row)}`, () => (sure ? removeAccount(row.id) : askRemove(row.id)), sure ? "Sure?" : BIN));
 
   li.append(who, status, rankCell(row), premier(row.ranks.premier), buttons);
   const failure = errors.get(row.id) ? `Check failed: ${errors.get(row.id)}` : profileErrors.get(row.id) && `Ranks not updated: ${profileErrors.get(row.id)}`;
@@ -278,6 +281,31 @@ function tick() {
     if (state.textContent !== status) state.textContent = status;
     if (reason.textContent !== why) reason.textContent = why;
   }
+}
+
+let opening = null; // id of the account Steam is being opened with
+
+async function openSteam(row) {
+  opening = row.id;
+  problem();
+  notice(`Opening Steam as ${row.name}. If Steam is open, it closes first.`);
+  render();
+  try {
+    const how = await invoke("play", { id: row.id });
+    notice(how === "already" ? `Steam is already logged in as ${row.name}.`
+      : how === "remembered" ? `Steam is starting as ${row.name}.`
+      : `Steam will ask you to log in to ${row.name}. Tick “Remember me” there, and next time it logs in by itself.`);
+  } catch (e) {
+    notice();
+    problem(`Could not open Steam as ${row.name}: ${e}.`);
+  }
+  opening = null;
+  render();
+}
+
+function notice(text) {
+  $("notice").textContent = text ?? "";
+  $("notice").hidden = !text;
 }
 
 function problem(text) {
