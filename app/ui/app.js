@@ -48,7 +48,7 @@ const title = (row) => row.alias ?? row.name;
 const sentence = (text) => `${text[0].toUpperCase()}${text.slice(1)}${/[.!?]$/.test(text) ? "" : "."}`;
 const activeUntil = (row) => (row.last?.state.kind === "active" ? Date.parse(row.last.state.data.until) : 0);
 /** Playable as far as we know. An account keeps this while it is being checked. */
-const isReady = (row) => row.last?.state.kind === "clear" ? !errors.has(row.id) : activeUntil(row) > 0 && activeUntil(row) <= Date.now();
+const isReady = (row) => row.community_banned ? false : row.last?.state.kind === "clear" ? !errors.has(row.id) : activeUntil(row) > 0 && activeUntil(row) <= Date.now();
 const isBanned = (row) => row.last?.state.kind === "vacBanned";
 
 /** What to show in the cooldown column: [style, status, explanation, short reason]. */
@@ -63,12 +63,12 @@ function describe(row) {
     case undefined: return ["dim", "Not checked", "Press the check button to look for a cooldown."];
     case "active": {
       const left = activeUntil(row) - Date.now();
-      if (left <= 0) return ["clear", "Likely over", `The cooldown should have ended. Check again to make sure. ${checked}`];
+      if (left <= 0) return [row.community_banned ? "dim" : "clear", "Likely over", `The cooldown should have ended. Check again to make sure. ${checked}`];
       const until = new Date(data.until).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
       const why = data.reason ? ` Likely reason: ${data.reason.text} (code ${data.reason.code}).` : "";
       return ["active", countdown(left), `Cooldown until ${until}${data.detail ? `, ${data.detail}` : ""}.${why} ${checked}`, data.reason?.short];
     }
-    case "clear": return ["clear", "Ready", `No cooldown. ${checked}`];
+    case "clear": return row.community_banned ? ["dim", "No cooldown", `Banned from the Steam community. ${checked}`] : ["clear", "Ready", `No cooldown. ${checked}`];
     case "notListed": return ["dim", "Check again", `The last check used an older method that missed cooldowns. ${checked}`];
     case "vacBanned": return ["bad", "VAC banned", `Banned in CS2. ${checked}`];
     case "playing": return ["dim", data.app_id === 730 ? "In CS2 now" : "In a game now", `It can't be checked while it is playing. ${checked}`];
@@ -76,9 +76,9 @@ function describe(row) {
   }
 }
 
-/** Playable first, then the shortest cooldown, then accounts banned in CS2. */
+/** Playable first, then the shortest cooldown, then community bans, then accounts banned in CS2. */
 function sorted() {
-  const key = (r) => (isBanned(r) ? 2 : activeUntil(r) > Date.now() ? 1 : 0);
+  const key = (r) => (isBanned(r) ? 3 : r.community_banned ? 2 : activeUntil(r) > Date.now() ? 1 : 0);
   return [...rows].sort((a, b) => key(a) - key(b) || (key(a) === 1 ? activeUntil(a) - activeUntil(b) : 0));
 }
 

@@ -30,7 +30,7 @@ fn main() -> anyhow::Result<()> {
         alias: ["Northwind", "<b>Kettle</b> enjoyer", "Ünïcode 猫", "Tuesday team"].get(i).map(|s| s.to_string()),
         avatar: ["b5533c", "3c7ab5", "57b36f", "a56be0"].get(i).map(|c| Avatar { url: String::new(), data: svg(c) }),
         ranks: match i { 0 | 3 | 5 => Ranks { premier: 7000 * (i as u32 + 1), wingman: 12, maps: maps.clone() }, 1 => Ranks { premier: 0, wingman: 0, maps: maps[..1].to_vec() }, _ => Ranks::default() },
-        community_banned: matches!(i, 1 | 3),
+        community_banned: i == 1,
         animated: (i == 3).then(|| file.clone()),
         tags: if i == 3 { vec![Tag { name: "Red Trust".into(), color: "#e5534b".into() }, Tag { name: "Lent out".into(), color: "#e59a3c".into() }] } else { vec![] },
         ..Default::default()
