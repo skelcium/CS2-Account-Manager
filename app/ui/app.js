@@ -220,7 +220,7 @@ function accountRow(row) {
   li.dataset.id = row.id;
   const who = make("div", "who"), names = make("div"), line = make("div", "title"), tags = make("div", "tag-line");
   const avatar = make(row.avatar ? "img" : "div", "avatar");
-  if (row.avatar) { avatar.src = row.avatar; avatar.alt = ""; }
+  if (row.avatar) { avatar.src = row.avatar; avatar.alt = ""; li.style.setProperty("--avatar", `url("${row.avatar}")`); }
   if (row.avatar && row.animated) playOnHover(li, avatar, row);
   line.append(make("span", "alias", title(row)));
   if (row.alias) line.append(make("span", "name", row.name));
@@ -237,6 +237,7 @@ function accountRow(row) {
   const check = expired ? button("check", `Log in to ${title(row)}`, () => openLogin(row.name), "Log in")
     : button("check", `Check ${title(row)}`, () => runCheck([row.id]), REFRESH);
   check.disabled = checking.has(row.id);
+  check.classList.toggle("busy", check.disabled);
   const play = button(describe(row)[0] === "clear" ? "play ready" : "play", `Open Steam as ${title(row)}`, () => openSteam(row), opening === row.id ? "…" : "Play");
   play.title = "Open Steam logged in to this account";
   play.disabled = opening !== null;
