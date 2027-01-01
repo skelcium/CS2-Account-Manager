@@ -17,6 +17,7 @@ use steam_vent_proto::steammessages_clientserver_2::CMsgClientPlayingSessionStat
 use tokio::time::timeout;
 
 const TOO_MANY: &str = "Steam is refusing logins from here for now, after too many tries. Wait a while before trying again";
+const LOST: &str = "the connection to Steam keeps dropping. Try again in a moment";
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
 const NET_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -77,8 +78,9 @@ pub async fn login<H: AuthConfirmationHandler>(
     confirm: H,
 ) -> Result<Account> {
     let guard = Guard(Arc::new(Mutex::new(guard_data)));
-    let raw = open(&servers().await?).await?;
-    let refresh_token = timeout(LOGIN_TIMEOUT, raw.login_token(user, password, guard.clone(), confirm))
+    let servers = servers().await?;
+    let raw = open(&servers).await?;
+    let refresh_token = timeout(LOGIN_TIMEOUT, raw.login_token(&servers, user, password, guard.clone(), confirm))
         .await
         .context("login was not confirmed in time")?
         .map_err(|e| {
@@ -90,6 +92,10 @@ pub async fn login<H: AuthConfirmationHandler>(
                 ("InvalidLoginAuthCode", "wrong Steam Guard code"),
                 ("RateLimitExceeded", TOO_MANY),
                 ("AccountLoginDeniedThrottle", TOO_MANY),
+                ("closed connection", LOST),
+                ("timed out", LOST),
+                ("end of stream", LOST),
+                ("WebSocket", LOST),
             ];
             match hint.iter().find(|(code, _)| text.contains(code)) {
                 Some((_, msg)) => anyhow::anyhow!(*msg),

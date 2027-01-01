@@ -157,7 +157,7 @@ impl StartedAuth {
 }
 
 /// The token to send to steam to confirm the login
-#[derive(Debug)]
+#[derive(Debug, Clone)] // PATCH (cs2-accounts): Clone
 pub struct SteamGuardToken(String);
 
 pub(crate) struct PendingAuth {

@@ -715,6 +715,7 @@ dependencies = [
  "serde_json",
  "steam-vent",
  "steam-vent-proto",
+ "thiserror 2.0.30",
  "tokio",
  "tracing-subscriber",
  "windows-dpapi",

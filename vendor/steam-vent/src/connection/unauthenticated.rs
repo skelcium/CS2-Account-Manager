@@ -1,6 +1,7 @@
 use super::raw::RawConnection;
 use super::{ReadonlyConnection, Result};
 use crate::auth::{AuthConfirmationHandler, GuardDataStore, begin_password_auth};
+use crate::eresult::EResult;
 use crate::message::{ServiceMethodMessage, ServiceMethodResponseMessage};
 use crate::net::{NetMessageHeader, RawNetMessage};
 use crate::service_method::ServiceMethodRequest;
@@ -10,14 +11,16 @@ use base64::Engine;
 use base64::prelude::BASE64_URL_SAFE_NO_PAD;
 use bytes::BytesMut;
 use futures_util::Stream;
-use futures_util::future::{Either, select};
+use futures_util::future::{BoxFuture, Either, select};
 use futures_util::{FutureExt, Sink};
 use serde::Deserialize;
 use std::future::Future;
 use std::pin::pin;
+use std::time::Duration;
 use steam_vent_proto_steam::enums_clientserver::EMsg;
 use steamid_ng::{AccountType, SteamID};
 use thiserror::Error;
+use tokio::sync::Mutex;
 use tokio::time::timeout;
 use tokio_stream::StreamExt;
 use tokio_stream::wrappers::BroadcastStream;
@@ -46,6 +49,51 @@ pub enum AccessTokenError {
     Base64(#[from] base64::DecodeError),
     #[error("{0:#}")]
     Json(#[from] serde_json::Error),
+}
+
+/// PATCH (cs2-accounts): a signed-out connection that is replaced when it breaks.
+struct Link<'a> {
+    servers: &'a ServerList,
+    conn: Mutex<RawConnection>,
+}
+
+impl Link<'_> {
+    /// Runs this again on a new connection, up to 4 times, when the connection is lost.
+    async fn run<'f, T>(
+        &self,
+        step: impl Fn(RawConnection) -> BoxFuture<'f, Result<T, ConnectionError>>,
+    ) -> Result<T, ConnectionError> {
+        for _ in 0..4 {
+            let conn = self.conn.lock().await.clone();
+            match step(conn.clone()).await {
+                Err(ConnectionError::Network(
+                    NetworkError::IO(_) | NetworkError::Ws(_) | NetworkError::EOF | NetworkError::Timeout,
+                )) => self.reconnect(&conn).await?,
+                other => return other,
+            }
+        }
+        step(self.conn.lock().await.clone()).await
+    }
+
+    async fn reconnect(&self, lost: &RawConnection) -> Result<(), ConnectionError> {
+        let mut conn = self.conn.lock().await;
+        if !conn.sender.same(&lost.sender) {
+            return Ok(()); // the other step already did it
+        }
+        debug!("connection lost while logging in, opening a new one");
+        let mut last = NetworkError::Timeout.into();
+        for _ in 0..4 {
+            match timeout(Duration::from_secs(5), RawConnection::connect(self.servers)).await {
+                Ok(Ok(new)) => {
+                    *conn = new;
+                    return Ok(());
+                }
+                Ok(Err(e)) => last = e,
+                Err(_) => {}
+            }
+        }
+        Err(last)
+    }
 }
 
 /// A Connection that hasn't been authentication yet
@@ -159,43 +207,62 @@ impl UnAuthenticatedConnection {
 
     /// PATCH (cs2-accounts): log in and return the refresh token without starting a client session.
     /// Sessions made by `login` were refused with AccessDenied when used again.
+    /// Steam closes connections that stay signed out for about a minute, which is easily spent on finding a
+    /// Steam Guard code. The login itself stays valid, so this carries on over a new connection.
     pub async fn login_token<H: AuthConfirmationHandler, G: GuardDataStore>(
         self,
+        servers: &ServerList,
         account: &str,
         password: &str,
         mut guard_data_store: G,
         confirmation_handler: H,
     ) -> Result<String, ConnectionError> {
-        let mut raw = self.0;
+        let link = Link {
+            servers,
+            conn: Mutex::new(self.0),
+        };
         let guard_data = guard_data_store.load(account).await.unwrap_or_else(|e| {
             error!(error = ?e, "failed to retrieve guard data");
             None
         });
-        if guard_data.is_some() {
-            debug!(account, "found stored guard data");
-        }
-        let begin = begin_password_auth(&mut raw, account, password, guard_data.as_deref()).await?;
+        let guard_data = guard_data.as_deref();
+        let begin = link
+            .run(|mut raw| {
+                async move { begin_password_auth(&mut raw, account, password, guard_data).await }
+                    .boxed()
+            })
+            .await?;
 
         let allowed_confirmations = begin.allowed_confirmations();
+        let begin = &begin;
+        let wait = link.run(|raw| {
+            async move { Ok(begin.poll().wait_for_tokens(&raw).await?) }.boxed()
+        });
 
         let tokens = match select(
             pin!(confirmation_handler.handle_confirmation(&allowed_confirmations)),
-            pin!(begin.poll().wait_for_tokens(&raw)),
+            pin!(wait),
         )
         .await
         {
-            Either::Left((confirmation_action, tokens_fut)) => {
-                if let Some(confirmation_action) = confirmation_action {
-                    begin.submit_confirmation(&raw, confirmation_action).await?;
-                    tokens_fut.await?
-                } else if begin.action_required() {
-                    return Err(ConnectionError::UnsupportedConfirmationAction(
-                        allowed_confirmations.clone(),
-                    ));
-                } else {
-                    tokens_fut.await?
+            Either::Left((Some(action), tokens_fut)) => {
+                let action = &action;
+                let sent = link.run(|raw| {
+                    async move { Ok(begin.submit_confirmation(&raw, action.clone()).await?) }.boxed()
+                });
+                match sent.await {
+                    // The first try did arrive, only its answer got lost.
+                    Err(ConnectionError::Network(NetworkError::ApiError(EResult::DuplicateRequest))) => {}
+                    other => other?,
                 }
+                tokens_fut.await?
             }
+            Either::Left((None, _)) if begin.action_required() => {
+                return Err(ConnectionError::UnsupportedConfirmationAction(
+                    allowed_confirmations.clone(),
+                ));
+            }
+            Either::Left((None, tokens_fut)) => tokens_fut.await?,
             Either::Right((tokens, _)) => tokens?,
         };
 
@@ -315,4 +382,48 @@ pub(crate) async fn service_method_un_authenticated<Msg: ServiceMethodRequest>(
         .map_err(|_| NetworkError::Timeout)?
         .into_message::<ServiceMethodResponseMessage>()?;
     message.into_response::<Msg>()
+}
+
+/// PATCH (cs2-accounts): live checks of the reconnecting. They only ask for a public key, so no login is tried.
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use futures_util::SinkExt;
+    use steam_vent_proto_steam::steammessages_auth_steamclient::CAuthentication_GetPasswordRSAPublicKey_Request as Ask;
+    use tokio::time::{Instant, sleep};
+
+    async fn ask(conn: &RawConnection) -> Result<u64> {
+        let req = Ask { account_name: Some("someone".into()), ..Default::default() };
+        Ok(service_method_un_authenticated(conn, req).await?.timestamp())
+    }
+
+    #[tokio::test]
+    #[ignore = "uses the network"]
+    async fn carries_on_after_a_lost_connection() {
+        let servers = ServerList::discover().await.unwrap();
+        let link = Link { servers: &servers, conn: Mutex::new(RawConnection::connect(&servers).await.unwrap()) };
+        let old = link.conn.lock().await.clone();
+        old.sender.write.lock().await.close().await.ok();
+        println!("without reconnecting: {}", ask(&old).await.unwrap_err());
+        // Two steps at once, like polling while sending a code.
+        let step = || link.run(|raw| async move { Ok(ask(&raw).await?) }.boxed());
+        let (a, b) = tokio::join!(step(), step());
+        assert!(a.unwrap() > 0 && b.unwrap() > 0);
+        assert!(!link.conn.lock().await.sender.same(&old.sender));
+    }
+
+    #[tokio::test]
+    #[ignore = "uses the network and takes over a minute"]
+    async fn steam_closes_signed_out_connections() {
+        let servers = ServerList::discover().await.unwrap();
+        let link = Link { servers: &servers, conn: Mutex::new(RawConnection::connect(&servers).await.unwrap()) };
+        let (old, begun) = (link.conn.lock().await.clone(), Instant::now());
+        let error = loop {
+            assert!(begun.elapsed() < Duration::from_secs(100), "still open");
+            sleep(Duration::from_secs(5)).await;
+            if let Err(e) = ask(&old).await { break e }
+        };
+        println!("closed after {:?}: {error}", begun.elapsed());
+        assert!(link.run(|raw| async move { Ok(ask(&raw).await?) }.boxed()).await.unwrap() > 0);
+    }
 }

@@ -30,7 +30,7 @@ async fn main() {
     let code = match run().await {
         Ok(ok) => i32::from(!ok),
         Err(e) => {
-            eprintln!("Error: {e:#}");
+            eprintln!("Error: {}", cs2_accounts::explain(&e));
             1
         }
     };
@@ -112,7 +112,7 @@ async fn check(wanted: impl Fn(&store::Account) -> bool, source: Source) -> Resu
         ok &= c.result.is_ok();
         let text = match c.result {
             Ok(state) => describe(state),
-            Err(e) => format!("check failed: {e:#}"),
+            Err(e) => format!("check failed: {}", cs2_accounts::explain(&e)),
         };
         println!("{}: {text} [{:.1}s]", c.account.name, c.took.as_secs_f32());
         if let Some(e) = c.profile_error {

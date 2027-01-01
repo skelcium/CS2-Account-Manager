@@ -105,7 +105,7 @@ pub enum ConfirmationMethodClass {
 
 /// The action to perform to confirm the login
 #[non_exhaustive]
-#[derive(Debug)]
+#[derive(Debug, Clone)] // PATCH (cs2-accounts): Clone
 pub enum ConfirmationAction {
     /// A totp token to send to the server
     GuardToken(SteamGuardToken, GuardTokenType),
@@ -116,7 +116,7 @@ pub enum ConfirmationAction {
 }
 
 /// The type of guard token
-#[derive(Debug)]
+#[derive(Debug, Clone)] // PATCH (cs2-accounts): Clone
 pub enum GuardTokenType {
     Email,
     Device,

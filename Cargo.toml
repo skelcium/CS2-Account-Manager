@@ -34,6 +34,7 @@ windows-registry = "0.101"
 windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Cryptography", "Win32_System_Diagnostics_ToolHelp", "Win32_System_Threading"] }
 
 [dev-dependencies]
+thiserror = "2"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
 
 # steam-vent 0.5.0 with changes to login so saved sessions survive (search for PATCH).

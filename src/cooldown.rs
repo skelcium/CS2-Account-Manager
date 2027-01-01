@@ -63,7 +63,7 @@ async fn check(servers: &ServerList, account: &mut Account, profile_error: &mut 
         Err(_) => None,
     };
     let html = gdpr::fetch(servers, account).await?;
-    *profile_error = gdpr::update_profile(&html, account).await.err().map(|e| format!("{e:#}"));
+    *profile_error = gdpr::update_profile(&html, account).await.err().map(|e| crate::explain(&e));
     // If Steam didn't say, a ban we already know about still stands.
     let known = matches!(&account.last, Some(l) if l.state == Cooldown::VacBanned);
     if ban.unwrap_or(known) {

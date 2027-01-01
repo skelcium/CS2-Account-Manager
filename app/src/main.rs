@@ -89,7 +89,7 @@ impl AuthConfirmationHandler for Confirm {
 }
 
 fn text(e: anyhow::Error) -> String {
-    format!("{e:#}")
+    cs2_accounts::explain(&e)
 }
 
 #[tauri::command]

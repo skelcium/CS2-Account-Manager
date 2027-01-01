@@ -40,6 +40,11 @@ pub(crate) struct MessageSender {
 }
 
 impl MessageSender {
+    /// PATCH (cs2-accounts)
+    fn same(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.write, &other.write)
+    }
+
     pub async fn send_raw(&self, raw_message: RawNetMessage) -> Result<()> {
         self.write.lock().await.send(raw_message).await?;
         Ok(())
