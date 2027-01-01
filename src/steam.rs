@@ -16,6 +16,7 @@ use steam_vent_proto::steammessages_clientserver_login::CMsgClientLogOff;
 use steam_vent_proto::steammessages_clientserver_2::CMsgClientPlayingSessionState;
 use tokio::time::timeout;
 
+const TOO_MANY: &str = "Steam is refusing logins from here for now, after too many tries. Wait a while before trying again";
 const LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
 const NET_TIMEOUT: Duration = Duration::from_secs(30);
 
@@ -87,7 +88,8 @@ pub async fn login<H: AuthConfirmationHandler>(
                 ("InvalidPassword", "wrong username or password"),
                 ("TwoFactorCodeMismatch", "wrong Steam Guard code"),
                 ("InvalidLoginAuthCode", "wrong Steam Guard code"),
-                ("RateLimitExceeded", "too many login attempts, wait a while before trying again"),
+                ("RateLimitExceeded", TOO_MANY),
+                ("AccountLoginDeniedThrottle", TOO_MANY),
             ];
             match hint.iter().find(|(code, _)| text.contains(code)) {
                 Some((_, msg)) => anyhow::anyhow!(*msg),
@@ -269,6 +271,8 @@ mod tests {
     async fn online_bad_login_is_an_error() {
         let user = format!("zz{:x}", rand::random::<u64>());
         let r = login(&user, "not-a-password", None, DeviceConfirmationHandler).await;
-        assert_eq!(r.err().expect("must fail").to_string(), "wrong username or password");
+        // Steam throttles wrong logins, so running this often gets the second answer.
+        let text = r.err().expect("must fail").to_string();
+        assert!(text == "wrong username or password" || text == TOO_MANY, "{text}");
     }
 }

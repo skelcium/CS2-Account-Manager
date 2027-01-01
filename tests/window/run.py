@@ -129,7 +129,7 @@ async def main():
             user = f"zz{random.getrandbits(60):x}"
             await a.js(f"user.value='{user}'; password.value='not-a-password'; credentials.requestSubmit()")
             ok("shows progress", await a.js("document.querySelector('#credentials .primary').textContent") == "Logging in…")
-            ok("live wrong login explained", await a.until("document.querySelector('#credentials .error').textContent.includes('wrong username or password')"), await a.js("document.querySelector('#credentials .error').textContent"))
+            ok("live wrong login explained", await a.until("document.querySelector('#credentials .error').textContent.match(/wrong username or password|refusing logins from here/)?.length===1"), await a.js("document.querySelector('#credentials .error').textContent"))
             ok("password field emptied", await a.js("password.value") == "")
             await a.shot("login-error.png")
             await a.js("window.__TAURI__.event.emit('guard',{code:true,approve:true})")
