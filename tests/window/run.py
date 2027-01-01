@@ -77,6 +77,7 @@ async def play_test():
         try:
             async with App(d) as a:
                 async def play(name, seconds=10):
+                    await a.until(f"[...document.querySelectorAll('li')].some(l=>l.innerText.includes('{name}'))", 5)  # the list loads after the page
                     await a.js(f"[...document.querySelectorAll('li')].find(l=>l.innerText.includes('{name}')).querySelector('.play').click()")
                     await a.until("opening===null", seconds); await asyncio.sleep(.3)
                     return await a.js("$('notice').textContent+$('problem').textContent")
