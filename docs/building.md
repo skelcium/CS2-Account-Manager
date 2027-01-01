@@ -25,7 +25,7 @@ cargo build --workspace --all-targets
 python tests/window/run.py OUTDIR
 ```
 
-The window test needs `pip install websockets` and uses made-up accounts. To retake the README picture, run `python tests/window/readme_shot.py docs`.
+The window test needs `pip install websockets` and uses made-up accounts. To retake the README picture, run `python tests/window/readme_shot.py docs`. That one also needs `pip install pillow`.
 
 `vendor/steam-vent` is a patched copy of [steam-vent](https://crates.io/crates/steam-vent) (MIT), so that saved logins keep working.
 
