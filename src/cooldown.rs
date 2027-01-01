@@ -63,9 +63,14 @@ async fn check(servers: &ServerList, account: &mut Account, profile_error: &mut 
         Err(_) => (None, None),
     };
     let html = gdpr::fetch(servers, account).await;
-    // If Steam didn't say, what we already know still stands.
-    if let Some(community) = community && let Ok(Some(banned)) = community.await {
-        account.community_banned = banned;
+    if let Some(community) = community {
+        let mut banned = community.await.ok().flatten();
+        // Steam leaves the answer out now and then, so ask once more.
+        if banned.is_none() && let Ok((_, again)) = steam::bans(servers, account).await {
+            banned = again.await.ok().flatten();
+        }
+        // If it still didn't say, what we already know stands.
+        account.community_banned = banned.unwrap_or(account.community_banned);
     }
     let html = html?;
     *profile_error = gdpr::update_profile(&html, account).await.err().map(|e| crate::explain(&e));

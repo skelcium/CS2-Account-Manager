@@ -182,7 +182,7 @@ pub async fn connect(servers: &ServerList, account: &Account) -> Result<Session>
             anyhow::Error::from(e).context("Steam refused the saved session")
         })?;
         let community_ban = tokio::spawn(async move {
-            let limits = timeout(Duration::from_secs(8), limits).await.ok()?.ok()?;
+            let limits = timeout(Duration::from_secs(6), limits).await.ok()?.ok()?;
             limits.bis_community_banned
         });
         let wait = Duration::from_secs(2);
