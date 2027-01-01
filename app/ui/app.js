@@ -294,8 +294,8 @@ async function openSteam(row) {
   try {
     const how = await invoke("play", { id: row.id });
     notice(how === "already" ? `Steam is already logged in as ${row.name}.`
-      : how === "remembered" ? `Steam is starting as ${row.name}.`
-      : `Steam will ask you to log in to ${row.name}. Tick “Remember me” there, and next time it logs in by itself.`);
+      : how === "loggedIn" ? `Steam is logged in as ${row.name}.`
+      : `Steam is open, but not logged in as ${row.name} yet. If it asks for a password, log in there once.`);
   } catch (e) {
     notice();
     problem(`Could not open Steam as ${row.name}: ${e}.`);

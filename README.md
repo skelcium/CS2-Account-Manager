@@ -22,11 +22,13 @@ Windows may warn about an unknown publisher, because the app isn't signed. To op
 
 1. Press **Add account** and log in with your Steam username and password. Steam Guard codes and approving on your phone both work.
 2. Press **Check all**, or the round arrow next to one account.
-3. Press **+** under a name to add, remove or delete tags.
+3. Press **Play** to open Steam logged in to that account. If Steam is open, it closes first, but never while a game is running.
+4. Press **+** under a name to add, remove or delete tags.
 
 ## Good to know
 
 - **Your password is never saved.** The app keeps the login session Steam gives it, encrypted for your Windows user, in `%LOCALAPPDATA%\cs2-accounts`.
+- **Play gives that saved login to Steam** if Steam doesn't remember the account itself. If you choose "Log out" in Steam, you may have to add the account here again.
 - **A new cooldown shows the account as playing CS2 for a moment.** That is how the app gets the reason, once per cooldown. Other checks don't do this.
 - **Reasons are marked "likely"** because Steam only sends a number, and not every number's meaning has been confirmed.
 - This is an unofficial tool, not connected to Valve. The rank and map icons, and the default avatar in the picture, are Valve's.

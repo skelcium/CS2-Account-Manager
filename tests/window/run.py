@@ -1,6 +1,6 @@
 """Drives the real app window with fake accounts. Usage: python tests/window/run.py OUTDIR
 Uses a throwaway folder, so saved accounts are untouched. Build first: cargo build --workspace --examples. Needs: pip install websockets"""
-import asyncio, base64, json, os, pathlib, random, shutil, socket, subprocess, sys, tempfile, time, urllib.request, winreg
+import asyncio, base64, json, os, pathlib, random, shutil, socket, subprocess, sys, tempfile, time, urllib.request, winreg, zlib
 import websockets
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
@@ -18,7 +18,7 @@ class App:
     def __init__(self, folder): self.folder = folder
     async def __aenter__(self):
         with socket.socket() as s: s.bind(("127.0.0.1", 0)); port = s.getsockname()[1]
-        env = dict(os.environ, CS2_ACCOUNTS_DIR=self.folder, CS2_ACCOUNTS_STEAM_KEY=STEAM, WEBVIEW2_USER_DATA_FOLDER=self.folder + "\\web",
+        env = dict(os.environ, CS2_ACCOUNTS_DIR=self.folder, CS2_ACCOUNTS_STEAM_KEY=STEAM, CS2_ACCOUNTS_STEAM_WAIT="3", WEBVIEW2_USER_DATA_FOLDER=self.folder + "\\web",
                    WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={port}")
         self.proc = subprocess.Popen([APP], env=env)
         for _ in range(100):
@@ -65,28 +65,37 @@ async def play_test():
         home = pathlib.Path(d) / "Steam"; (home / "config").mkdir(parents=True); shutil.copy(BIN / "examples" / "fake_steam.exe", home / "steam.exe")
         users, log = home / "config" / "loginusers.vdf", home / "log.txt"
         block = lambda i, name, remember, auto: f'\t"{i}"\n\t{{\n\t\t"AccountName"\t\t"{name}"\n\t\t"RememberPassword"\t\t"{remember}"\n\t\t"AutoLogin"\t\t"{auto}"\n\t}}\n'
-        users.write_text('"users"\n{\n' + block(1, "fake_clear", 1, 0) + block(2, "fake_over", 0, 1) + "}\n", newline="\n"); before = users.read_text()
+        ids = {n: 76561197960265729 + i for n, i in (("fake_clear", 3), ("fake_over", 2), ("main_account", 0))}
+        users.write_text('"users"\n{\n' + block(ids["fake_clear"], "fake_clear", 1, 0) + block(ids["fake_over"], "fake_over", 0, 1) + "}\n", newline="\n"); before = users.read_text()
+        logins = home / "local.vdf"; key = lambda n: f'"{zlib.crc32(n.encode()):x}1"'
+        cache = lambda *l: '"MachineUserConfigStore"\n{\n\t"ConnectCache"\n\t{\n' + "".join(l) + "\t}\n}\n"
+        logins.write_text(cache(f'\t\t{key("fake_clear")}\t\t"steams-own"\n'), newline="\n"); own = logins.read_text()
         steam(SteamExe=str(home / "steam.exe").replace("\\", "/"), AutoLoginUser="fake_over", RunningAppID=0, ActiveUser=0)
         auto = lambda: winreg.QueryValueEx(winreg.OpenKey(winreg.HKEY_CURRENT_USER, STEAM), "AutoLoginUser")[0]
         lines = lambda: log.read_text().splitlines() if log.exists() else []
         try:
             async with App(d) as a:
-                async def play(name, seconds=8):
+                async def play(name, seconds=10):
                     await a.js(f"[...document.querySelectorAll('li')].find(l=>l.innerText.includes('{name}')).querySelector('.play').click()")
-                    await a.until("opening===null", seconds); await asyncio.sleep(.5)
+                    await a.until("opening===null", seconds); await asyncio.sleep(.3)
                     return await a.js("$('notice').textContent+$('problem').textContent")
                 said = await play("fake_clear")
-                ok("Play starts Steam as the account", "starting as fake_clear" in said and auto() == "fake_clear" and lines() == ["start "], (said, auto(), lines()))
-                ok("only the login choice changed", users.read_text() == '"users"\n{\n' + block(1, "fake_clear", 1, 1) + block(2, "fake_over", 0, 0) + "}\n")
-                ok("old list backed up", (pathlib.Path(d) / "loginusers.backup.vdf").read_text() == before); await a.shot("play.png")
+                ok("Play logs Steam in", said == "Steam is logged in as fake_clear." and auto() == "fake_clear" and lines() == ["start "], (said, auto(), lines()))
+                ok("only the login choice changed", users.read_text() == '"users"\n{\n' + block(ids["fake_clear"], "fake_clear", 1, 1) + block(ids["fake_over"], "fake_over", 0, 0) + "}\n")
+                ok("Steam's own saved login is kept", logins.read_text() == own)
+                ok("old list backed up", (pathlib.Path(d) / "loginusers.vdf.backup").read_text() == before); await a.shot("play.png")
                 steam(RunningAppID=730); said = await play("fake_over")
                 ok("never closes a running game", "close your game first" in said and len(lines()) == 1 and auto() == "fake_clear", (said, lines()))
                 steam(RunningAppID=0); said = await play("fake_over")
-                ok("switches by closing Steam first", "Remember me" in said and auto() == "fake_over" and lines() == ["start ", "start -shutdown", "start "], (said, lines()))
-                steam(ActiveUser=(76561197960265729 + 2) & 0xffffffff); said = await play("fake_over")
+                ok("switches by closing Steam first", said == "Steam is logged in as fake_over." and lines() == ["start ", "start -shutdown", "start "], (said, lines()))
+                now = logins.read_text()
+                ok("hands over our login, keeps the other", key("fake_over") in now and "steams-own" in now and "not.a.token" not in now, now)
+                said = await play("fake_over")
                 ok("already logged in", "already logged in" in said and lines()[3:] == ["start "], (said, lines()))
                 said = await play("main_account")
-                ok("account Steam doesn't know", "will ask you to log in to main_account" in said and auto() == "main_account", said)
+                ok("account Steam doesn't know", said == "Steam is logged in as main_account." and auto() == "main_account" and key("main_account") in logins.read_text(), said)
+                (home / "refuse").write_text(""); said = await play("fake_clear")
+                ok("says so when Steam wants a password", "log in there once" in said, said)
                 ok("no page errors (play)", not a.errors, a.errors)
         finally:
             for _ in range(2): (home / "stop").write_text(""); time.sleep(.6)

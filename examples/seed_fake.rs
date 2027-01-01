@@ -24,6 +24,7 @@ fn main() -> anyhow::Result<()> {
     let frame = b"\x21\xf9\x04\x00\x14\x00\x00\x00\x2c\x00\x00\x00\x00\x01\x00\x01\x00\x00\x02\x02\x44\x01\x00";
     std::fs::write(path, [&b"GIF89a\x01\x00\x01\x00\x80\x00\x00\xff\x00\x00\x00\x00\xff"[..], frame, frame, b"\x3b"].concat())?;
     let all: Vec<_> = states.into_iter().enumerate().map(|(i, (name, state))| Account {
+        refresh_token: "not.a.token".into(),
         name: name.into(), steam_id: 76561197960265729 + i as u64,
         last: state.map(|state| LastCheck { state, at: hours(-3) }),
         alias: ["Northwind", "<b>Kettle</b> enjoyer", "Ünïcode 猫", "Tuesday team"].get(i).map(|s| s.to_string()),

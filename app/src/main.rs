@@ -124,7 +124,7 @@ fn set_tags(id: String, tags: Vec<Tag>) -> Result<(), String> {
 fn play(id: String) -> Result<client::Opened, String> {
     let all = store::load().map_err(text)?;
     let a = all.iter().find(|a| a.steam_id.to_string() == id).ok_or("this account is no longer saved")?;
-    client::open_as(&a.name, a.steam_id).map_err(text)
+    client::open_as(a).map_err(text)
 }
 
 /// An animated avatar as a data: link. Asked for when the mouse is over the account.

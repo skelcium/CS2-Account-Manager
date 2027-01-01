@@ -12,6 +12,15 @@ fn main() {
         fs::write(stop, "").unwrap();
         return;
     }
+    // Logs in the chosen account if it has a saved login.
+    let read = |f: &str| fs::read_to_string(dir.join(f)).unwrap_or_default();
+    let users = read("config/loginusers.vdf");
+    let chosen = users.split("\t}").find(|b| b.contains("\"AutoLogin\"\t\t\"1\""));
+    let id = chosen.and_then(|b| b.split('"').find_map(|p| p.parse::<u64>().ok().filter(|n| *n > 1 << 40)));
+    if let (Some(id), true, false) = (id, read("local.vdf").contains("ConnectCache"), dir.join("refuse").exists()) {
+        let key = std::env::var("CS2_ACCOUNTS_STEAM_KEY").unwrap();
+        windows_registry::CURRENT_USER.create(format!(r"{key}\ActiveProcess")).unwrap().set_u32("ActiveUser", id as u32).unwrap();
+    }
     for _ in 0..300 {
         if stop.exists() {
             sleep(Duration::from_millis(300)); // the real one takes a while too
