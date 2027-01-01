@@ -686,7 +686,7 @@ dependencies = [
 
 [[package]]
 name = "cs2-accounts-app"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
@@ -701,7 +701,7 @@ dependencies = [
 
 [[package]]
 name = "cs2-accounts-rs"
-version = "0.2.1"
+version = "0.2.2"
 dependencies = [
  "anyhow",
  "base64 0.22.1",
