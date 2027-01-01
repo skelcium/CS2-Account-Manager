@@ -272,8 +272,21 @@ function render() {
   tick();
 }
 
+/** The top line: how many accounts can play now, and which one is next. */
+function drawSummary() {
+  const now = Date.now(), waiting = rows.filter((r) => activeUntil(r) > now).sort((a, b) => activeUntil(a) - activeUntil(b));
+  const ready = rows.filter((r) => (r.last?.state.kind === "clear" && !errors.has(r.id)) || (activeUntil(r) && activeUntil(r) <= now)).length;
+  const h = document.querySelector("#summary h1"), p = document.querySelector("#summary p");
+  const known = ready || waiting.length;
+  const text = !known ? "CS2 accounts" : ready ? `${ready} ready to play` : "None ready yet";
+  if (h.textContent !== text) h.replaceChildren(...(ready ? [make("b", "", String(ready)), " ready to play"] : [text]));
+  const next = waiting.length ? `${title(waiting[0])} is next, in ${countdown(activeUntil(waiting[0]) - now)}` : ready ? "No cooldowns" : "";
+  if (p.textContent !== next) p.textContent = next;
+}
+
 /** Updates the texts only, so the countdown never steals focus from a button. */
 function tick() {
+  drawSummary();
   for (const li of $("list").children) {
     const [style, status, , why = ""] = describe(rows.find((r) => r.id === li.dataset.id));
     const s = li.querySelector(".status");
