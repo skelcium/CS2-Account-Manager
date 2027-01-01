@@ -17,4 +17,5 @@ cs2-accounts-rs = { path = ".." }
 serde = { version = "1", features = ["derive"] }
 steam-vent = "0.5"
 tauri = "2"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
 tokio = { version = "1", features = ["sync", "io-util", "macros"] }

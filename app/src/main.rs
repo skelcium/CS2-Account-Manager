@@ -1,5 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod native;
+
 use base64::{Engine, prelude::BASE64_STANDARD};
 use cs2_accounts::{client, cooldown::{self, Source}, steam, store::{self, Account, LastCheck, Ranks, Tag}};
 use serde::Serialize;
@@ -207,13 +209,23 @@ fn cancel_login(shared: State<'_, Shared>) {
 }
 
 fn main() {
+    let Some(single) = native::claim() else { return };
     store::clean_animations().ok();
     tauri::Builder::default()
         .manage(Shared::default())
-        .setup(|app| {
+        .setup(move |app| {
             let window = app.get_webview_window("main").ok_or("no window")?;
+            native::color_title_bar(&window);
+            let test = std::env::var_os("CS2_ACCOUNTS_DIR").is_some();
+            let same = window.clone();
+            single.on_reopen(move || {
+                same.unminimize().ok();
+                if !test {
+                    same.set_focus().ok();
+                }
+            });
             // Tests stay out of sight and never take focus from what the user is doing.
-            if std::env::var_os("CS2_ACCOUNTS_DIR").is_some() {
+            if test {
                 window.set_position(tauri::PhysicalPosition::new(-8000, 0))?;
                 window.show()?;
             } else {

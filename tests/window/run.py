@@ -1,6 +1,6 @@
 """Drives the real app window with fake accounts. Usage: python tests/window/run.py OUTDIR
 Uses a throwaway folder, so saved accounts are untouched. Build first: cargo build --workspace --examples. Needs: pip install websockets"""
-import asyncio, base64, json, os, pathlib, random, shutil, socket, subprocess, sys, tempfile, time, urllib.request, winreg, zlib
+import asyncio, base64, ctypes, json, os, pathlib, random, shutil, socket, subprocess, sys, tempfile, time, urllib.request, winreg, zlib
 import websockets
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 OUT = pathlib.Path(sys.argv[1]); OUT.mkdir(parents=True, exist_ok=True)
@@ -101,7 +101,25 @@ async def play_test():
             for _ in range(2): (home / "stop").write_text(""); time.sleep(.6)
             for k in (STEAM + "\\ActiveProcess", STEAM, r"Software\cs2-accounts-test"): winreg.DeleteKey(winreg.HKEY_CURRENT_USER, k)
 
+async def single_test():
+    """Opening the app twice brings back the window that is already open."""
+    u = ctypes.windll.user32; u.IsIconic.argtypes = [ctypes.c_void_p]; u.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d, tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as other:
+        async with App(d) as a:
+            found = []
+            @ctypes.WINFUNCTYPE(ctypes.c_bool, ctypes.c_void_p, ctypes.c_void_p)
+            def look(h, _):
+                pid = ctypes.c_ulong(); u.GetWindowThreadProcessId(ctypes.c_void_p(h), ctypes.byref(pid)); text = ctypes.create_unicode_buffer(99); u.GetWindowTextW(ctypes.c_void_p(h), text, 99)
+                if pid.value == a.proc.pid and text.value == "CS2 Account Manager": found.append(h)
+                return True
+            u.EnumWindows(look, None); u.ShowWindow(found[0], 7); time.sleep(.5); small = u.IsIconic(found[0])  # 7: minimise without taking focus
+            second = subprocess.Popen([APP], env=dict(os.environ, CS2_ACCOUNTS_DIR=d)); code = second.wait(10); time.sleep(.5)
+            ok("second copy closes itself", code == 0 and a.proc.poll() is None, code)
+            ok("and brings back the first", small and not u.IsIconic(found[0]), (small, len(found)))
+            async with App(other) as b: ok("other data folders are separate", b.proc.poll() is None)
+
 async def main():
+    await single_test()
     await play_test()
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as d:
         async with App(d) as a:
