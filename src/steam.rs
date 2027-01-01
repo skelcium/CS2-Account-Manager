@@ -12,9 +12,10 @@ use steam_vent_proto::{RpcMessage, RpcMessageWithKind, enums_clientserver::EMsg}
 use steam_vent_proto::steammessages_auth_steamclient::{
     CAuthentication_AccessToken_GenerateForApp_Request, ETokenRenewalType,
 };
+use steam_vent_proto::steammessages_clientserver::CMsgClientIsLimitedAccount;
 use steam_vent_proto::steammessages_clientserver_login::CMsgClientLogOff;
 use steam_vent_proto::steammessages_clientserver_2::CMsgClientPlayingSessionState;
-use tokio::time::timeout;
+use tokio::{task::JoinHandle, time::timeout};
 
 const TOO_MANY: &str = "Steam is refusing logins from here for now, after too many tries. Wait a while before trying again";
 const LOST: &str = "the connection to Steam keeps dropping. Try again in a moment";
@@ -121,6 +122,9 @@ pub struct Session {
     pub playing: Option<u32>,
     /// Whether the account has a VAC ban that covers CS2. None if Steam didn't say.
     pub cs2_vac_ban: Option<bool>,
+    /// Whether the account is banned from the Steam community. Steam takes up to 4 seconds to say, so it is
+    /// waited for separately. None if Steam didn't say.
+    pub community_ban: JoinHandle<Option<bool>>,
 }
 
 /// Steam's list of VAC bans: a count, then for each ban the first and last app it covers.
@@ -170,12 +174,17 @@ pub async fn connect(servers: &ServerList, account: &Account) -> Result<Session>
         // Steam sends these right after sign-in, so start listening first.
         let vac = ReadonlyConnection::one::<VacStatus>(&raw);
         let state = ReadonlyConnection::one::<CMsgClientPlayingSessionState>(&raw);
+        let limits = ReadonlyConnection::one::<CMsgClientIsLimitedAccount>(&raw);
         let conn = raw.access(&account.name, &account.refresh_token).await.map_err(|e| {
             if e.to_string().contains("AccessDenied") {
                 return anyhow::anyhow!("Steam no longer accepts the saved session, log in again");
             }
             anyhow::Error::from(e).context("Steam refused the saved session")
         })?;
+        let community_ban = tokio::spawn(async move {
+            let limits = timeout(Duration::from_secs(8), limits).await.ok()?.ok()?;
+            limits.bis_community_banned
+        });
         let wait = Duration::from_secs(2);
         let (state, vac) = tokio::join!(timeout(wait, state), timeout(wait, vac));
         let playing = match state {
@@ -183,19 +192,24 @@ pub async fn connect(servers: &ServerList, account: &Account) -> Result<Session>
             _ => None,
         };
         let cs2_vac_ban = vac.ok().and_then(Result::ok).map(|v| v.covers(CS2));
-        Ok(Session { conn, playing, cs2_vac_ban })
+        Ok(Session { conn, playing, cs2_vac_ban, community_ban })
     })
     .await
     .context("Steam did not answer")?
 }
 
-/// Signs in just long enough to learn whether the account is VAC banned in CS2, and renews tokens on the way.
-pub async fn cs2_vac_ban(servers: &ServerList, account: &mut Account) -> Result<Option<bool>> {
-    let session = connect(servers, account).await?;
-    renew_if_ageing(&session.conn, account).await;
-    session.conn.send(CMsgClientLogOff::default()).await.ok();
-    tokio::time::sleep(Duration::from_millis(200)).await; // let the goodbye leave first
-    Ok(session.cs2_vac_ban)
+/// Signs in just long enough to learn whether the account is VAC banned in CS2 and whether it is banned from the
+/// community, and renews tokens on the way. The second answer comes later, so other work can go on meanwhile.
+pub async fn bans(servers: &ServerList, account: &mut Account) -> Result<(Option<bool>, JoinHandle<Option<bool>>)> {
+    let Session { conn, cs2_vac_ban, community_ban, .. } = connect(servers, account).await?;
+    renew_if_ageing(&conn, account).await;
+    let community_ban = tokio::spawn(async move {
+        let banned = community_ban.await.ok().flatten();
+        conn.send(CMsgClientLogOff::default()).await.ok();
+        tokio::time::sleep(Duration::from_millis(200)).await; // let the goodbye leave first
+        banned
+    });
+    Ok((cs2_vac_ban, community_ban))
 }
 
 /// Gets a new web token if needed while we are signed in anyway, and extends a session with under 30 days left.

@@ -8,6 +8,7 @@ A small Windows app that shows which of your CS2 accounts are ready to play and 
 
 - **Cooldown:** a live countdown, with the likely reason. Hover for the details.
 - **VAC bans in CS2 only.** Bans in other games are ignored. Banned accounts are dimmed at the bottom.
+- **Community bans:** marked under the account name.
 - **Ranks:** average, top, or one specific map for all accounts. Hover for each map and Wingman.
 - **Premier rating**, Steam avatar and alias.
 - **Tags** such as "Red Trust", which you can also filter by.

@@ -92,7 +92,7 @@ const SEARCH_FROM = 10; // accounts; fewer are easy to scan by eye
 let query = "";
 
 function matches(row) {
-  const text = [row.alias ?? "", row.name, ...row.tags.map((t) => t.name)].join("\n").toLowerCase();
+  const text = [row.alias ?? "", row.name, row.community_banned ? "Community ban" : "", ...row.tags.map((t) => t.name)].join("\n").toLowerCase();
   if (!query.split(/\s+/).every((word) => text.includes(word))) return false;
   if (filter === "All") return true;
   if (filter === "Ready") return isReady(row);
@@ -223,7 +223,7 @@ function playOnHover(li, avatar, row) {
 }
 
 function accountRow(row) {
-  const li = make("li", isBanned(row) ? "row banned" : "row");
+  const li = make("li", isBanned(row) || row.community_banned ? "row banned" : "row");
   li.dataset.id = row.id;
   const who = make("div", "who"), names = make("div"), line = make("div", "title"), tags = make("div", "tag-line");
   const avatar = make(row.avatar ? "img" : "div", "avatar");
@@ -231,6 +231,11 @@ function accountRow(row) {
   if (row.avatar && row.animated) playOnHover(li, avatar, row);
   line.append(make("span", "alias", title(row)));
   if (row.alias) line.append(make("span", "name", row.name));
+  if (row.community_banned) {
+    const ban = make("button", "hint community", "Community ban");
+    hint(ban, () => "Steam has banned this account from its community. This is not a VAC ban in CS2.");
+    tags.append(ban);
+  }
   tags.append(...row.tags.map((t) => tagPill(t)), button("add-tag", `Edit tags of ${title(row)}`, () => openTags(row.id), "+"));
   names.append(line, tags);
   who.append(avatar, names);

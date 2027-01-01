@@ -25,6 +25,9 @@ pub struct Account {
     pub animated: Option<String>,
     #[serde(default)]
     pub ranks: Ranks,
+    /// Banned from the Steam community, which is not a ban in CS2.
+    #[serde(default)]
+    pub community_banned: bool,
     #[serde(default)]
     pub tags: Vec<Tag>,
 }

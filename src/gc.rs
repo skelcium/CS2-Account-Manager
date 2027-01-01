@@ -22,7 +22,7 @@ const CLIENT_VERSION: u32 = 2000955;
 const GC_TIMEOUT: Duration = Duration::from_secs(25);
 
 pub async fn check(servers: &ServerList, account: &mut Account) -> Result<Cooldown> {
-    let steam::Session { conn, playing, cs2_vac_ban } = steam::connect(servers, account).await?;
+    let steam::Session { conn, playing, cs2_vac_ban, .. } = steam::connect(servers, account).await?;
     // Steam ignores our request to play while another session is in a game, and we never kick that session.
     let result = match playing {
         _ if cs2_vac_ban == Some(true) => Ok(Cooldown::VacBanned),

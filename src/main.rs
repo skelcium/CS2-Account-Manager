@@ -114,7 +114,8 @@ async fn check(wanted: impl Fn(&store::Account) -> bool, source: Source) -> Resu
             Ok(state) => describe(state),
             Err(e) => format!("check failed: {}", cs2_accounts::explain(&e)),
         };
-        println!("{}: {text} [{:.1}s]", c.account.name, c.took.as_secs_f32());
+        let community = if c.account.community_banned { ", community banned" } else { "" };
+        println!("{}: {text}{community} [{:.1}s]", c.account.name, c.took.as_secs_f32());
         if let Some(e) = c.profile_error {
             println!("    ranks and profile not refreshed: {e}");
         }

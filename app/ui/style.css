@@ -53,13 +53,15 @@ li.banned::before { display: none; }
 .tag-line { display: flex; flex-wrap: wrap; align-items: center; gap: 3px 5px; margin-top: 3px; }
 .alias { font-weight: 600; flex: 0 1 auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .name { flex: 0 1 auto; color: var(--dim); font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.banned > :not(.buttons) { opacity: .45; }
+/* The community ban label stays bright, to show why. */
+.banned > :not(.buttons, .who), .banned .avatar, .banned .title, .banned .tag-line > :not(.community) { opacity: .45; }
 .banned .avatar { filter: grayscale(1); }
 .tag { font-size: 13px; line-height: 20px; padding: 0 8px; border-radius: 10px; white-space: nowrap; color: color-mix(in srgb, var(--c) 55%, #fff); background: color-mix(in srgb, var(--c) 26%, var(--bg)); }
 .add-tag { padding: 0; width: 20px; height: 20px; border: 1px dashed #59636d; border-radius: 10px; color: var(--dim); font-size: 14px; line-height: 1; }
 .add-tag:hover { background: var(--line); }
 .hint { justify-self: start; text-align: left; margin-left: -6px; padding: 2px 6px; }
 .hint:hover { background: var(--line); }
+.community { margin: 0 0 0 -6px; padding: 0 6px; color: var(--red); font-size: 13px; line-height: 20px; }
 .status { white-space: nowrap; }
 .state, .why { display: block; }
 .why { color: var(--dim); font-size: 13px; font-weight: 400; }

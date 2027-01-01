@@ -56,13 +56,18 @@ pub struct Checked {
 }
 
 async fn check(servers: &ServerList, account: &mut Account, profile_error: &mut Option<String>) -> Result<Cooldown> {
-    let ban = match steam::cs2_vac_ban(servers, account).await {
-        Ok(ban) => ban,
+    let (ban, community) = match steam::bans(servers, account).await {
+        Ok((ban, community)) => (ban, Some(community)),
         Err(e) if e.to_string().contains("log in again") => return Err(e),
         // The page may still work with the web token we have.
-        Err(_) => None,
+        Err(_) => (None, None),
     };
-    let html = gdpr::fetch(servers, account).await?;
+    let html = gdpr::fetch(servers, account).await;
+    // If Steam didn't say, what we already know still stands.
+    if let Some(community) = community && let Ok(Some(banned)) = community.await {
+        account.community_banned = banned;
+    }
+    let html = html?;
     *profile_error = gdpr::update_profile(&html, account).await.err().map(|e| crate::explain(&e));
     // If Steam didn't say, a ban we already know about still stands.
     let known = matches!(&account.last, Some(l) if l.state == Cooldown::VacBanned);

@@ -23,6 +23,7 @@ struct Row {
     animated: Option<String>,
     tags: Vec<Tag>,
     ranks: Ranks,
+    community_banned: bool,
     last: Option<LastCheck>,
 }
 
@@ -37,6 +38,7 @@ impl From<&Account> for Row {
             animated: a.animated.clone(),
             tags: a.tags.clone(),
             ranks: a.ranks.clone(),
+            community_banned: a.community_banned,
             last: a.last.clone(),
         }
     }
