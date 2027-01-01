@@ -1,4 +1,4 @@
-# CS2 accounts
+# CS2 Account Manager
 
 A small Windows app that shows which of your CS2 accounts are ready to play and which are on cooldown.
 

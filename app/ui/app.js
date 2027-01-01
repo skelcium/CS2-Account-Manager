@@ -278,7 +278,7 @@ function drawSummary() {
   const ready = rows.filter((r) => (r.last?.state.kind === "clear" && !errors.has(r.id)) || (activeUntil(r) && activeUntil(r) <= now)).length;
   const h = document.querySelector("#summary h1"), p = document.querySelector("#summary p");
   const known = ready || waiting.length;
-  const text = !known ? "CS2 accounts" : ready ? `${ready} ready to play` : "None ready yet";
+  const text = !known ? "CS2 Account Manager" : ready ? `${ready} ready to play` : "None ready yet";
   if (h.textContent !== text) h.replaceChildren(...(ready ? [make("b", "", String(ready)), " ready to play"] : [text]));
   const next = waiting.length ? `${title(waiting[0])} is next, in ${countdown(activeUntil(waiting[0]) - now)}` : ready ? "No cooldowns" : "";
   if (p.textContent !== next) p.textContent = next;
