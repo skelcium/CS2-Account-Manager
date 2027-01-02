@@ -67,8 +67,8 @@ fn interpret(a: &Answer, account_id: u32, now: Timestamp) -> Cooldown {
     }
 }
 
-/// The texts follow CS2's own. Which code means which is not documented, only known from other tools.
-/// 7 and 22 were confirmed against what CS2 showed.
+/// The codes and texts follow CS2's own table (GetCooldownReason in client.dll, read 2027-01-01).
+/// 7 and 22 were also confirmed against what CS2 showed.
 pub fn reason(code: u32) -> Reason {
     let (short, text) = match code {
         1 => ("Kicked", "kicked from the last match"),
@@ -82,7 +82,16 @@ pub fn reason(code: u32) -> Reason {
         9 => ("Kicked often", "kicked from too many recent matches"),
         10 => ("Overwatch", "convicted by Overwatch, majorly disruptive"),
         11 => ("Overwatch", "convicted by Overwatch, minorly disruptive"),
+        12 => ("Checking", "CS2 is still resolving the matchmaking state of the account"),
+        13 => ("Checking", "CS2 is still resolving the matchmaking state after the last match"),
+        14 => ("Untrusted", "permanently Untrusted"),
+        16 => ("No connect", "failed to connect by match start"),
+        17 => ("Kick abuse", "kicked too many teammates in recent matches"),
+        18 => ("Calibrating", "waiting for the Skill Group to be calibrated after recent wins"),
+        19 | 20 => ("Server token", "a server using the account's game server login token was banned"),
+        21 => ("Griefing", "received significantly more griefing reports than most players"),
         22 => ("Irregular play", "VAC has flagged the gameplay as irregular"),
+        23 => ("Irregular party", "partied with a player whose gameplay VAC has flagged as irregular"),
         _ => return Reason { code, short: format!("Reason {code}"), text: "unknown".into() },
     };
     Reason { code, short: short.into(), text: text.into() }
